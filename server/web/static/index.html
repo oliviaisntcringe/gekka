@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEKKA C2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0d1117;
+  --surface: #161b22;
+  --surface2:#1c2128;
+  --border:  #30363d;
+  --border2: #21262d;
+  --accent:  #58a6ff;
+  --green:   #3fb950;
+  --red:     #f85149;
+  --yellow:  #d29922;
+  --purple:  #bc8cff;
+  --text:    #e6edf3;
+  --text2:   #8b949e;
+  --text3:   #6e7681;
+  --ui:      'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono:    'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: var(--ui);
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+  line-height: 1.5;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* ── TOP NAV ── */
+.topnav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13,17,23,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 52px;
+  gap: 16px;
+}
+.nav-left { display: flex; align-items: center; gap: 20px; }
+.logo {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 4px;
+  color: var(--accent);
+  user-select: none;
+  white-space: nowrap;
+}
+.logo em { color: var(--green); font-style: normal; }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  white-space: nowrap;
+}
+.stat-chip b { color: var(--text); font-weight: 600; }
+.refresh-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+.refresh-label { font-size: 12px; color: var(--text3); }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border2);
+  background: var(--surface);
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 16px;
+  font-size: 13px; font-weight: 500;
+  color: var(--text2);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s;
+  user-select: none;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  display: none;
+}
+.tab.has-data .dot { display: inline-block; }
+
+/* ── MAIN CONTENT ── */
+.content { padding: 20px; max-width: 1600px; margin: 0 auto; }
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border2);
+}
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.count-badge {
+  font-size: 11px; font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 2px 8px;
+  color: var(--text2);
+}
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  color: var(--text3);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border2);
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid var(--border2); transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,.02); }
+td {
+  padding: 10px 12px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+.mono { font-family: var(--mono); font-size: 12px; }
+.text-muted { color: var(--text2); }
+.text-dim { color: var(--text3); font-size: 12px; }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+.badge-green  { background: rgba(63,185,80,.12);  color: var(--green);  border: 1px solid rgba(63,185,80,.25); }
+.badge-red    { background: rgba(248,81,73,.12);   color: var(--red);    border: 1px solid rgba(248,81,73,.25); }
+.badge-blue   { background: rgba(88,166,255,.12);  color: var(--accent); border: 1px solid rgba(88,166,255,.25); }
+.badge-yellow { background: rgba(210,153,34,.12);  color: var(--yellow); border: 1px solid rgba(210,153,34,.25); }
+.badge-purple { background: rgba(188,140,255,.12); color: var(--purple); border: 1px solid rgba(188,140,255,.25); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  font-family: var(--ui); font-size: 13px; font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s, opacity .15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary  { background: var(--accent);   color: #000; border-color: var(--accent); }
+.btn-primary:hover:not(:disabled)  { background: #79b8ff; }
+.btn-danger   { background: rgba(248,81,73,.15); color: var(--red);    border-color: rgba(248,81,73,.3); }
+.btn-danger:hover:not(:disabled)   { background: rgba(248,81,73,.3); }
+.btn-default  { background: var(--surface2); color: var(--text);    border-color: var(--border); }
+.btn-default:hover:not(:disabled)  { background: var(--border); }
+.btn-success  { background: rgba(63,185,80,.15); color: var(--green);  border-color: rgba(63,185,80,.3); }
+.btn-success:hover:not(:disabled)  { background: rgba(63,185,80,.3); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+/* ── FORMS ── */
+.form-grid { display: grid; gap: 16px; }
+.form-grid-2 { grid-template-columns: 1fr 1fr; }
+.form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 640px) { .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; } }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text2); }
+.form-input, .form-select, .form-textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--ui); font-size: 13px;
+  padding: 7px 10px;
+  width: 100%;
+  transition: border-color .15s;
+  outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(88,166,255,.15);
+}
+.form-input::placeholder { color: var(--text3); }
+.form-textarea { resize: vertical; min-height: 72px; font-family: var(--mono); font-size: 12px; }
+.form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='%238b949e'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+.form-hint { font-size: 11px; color: var(--text3); }
+.form-section { margin-bottom: 20px; }
+.form-section-title {
+  font-size: 12px; font-weight: 600; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border2);
+}
+.form-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+/* toggle group */
+.toggle-group { display: flex; gap: 0; }
+.toggle-btn {
+  padding: 6px 14px;
+  font-family: var(--ui); font-size: 13px; font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  cursor: pointer;
+  transition: all .15s;
+}
+.toggle-btn:first-child { border-radius: 6px 0 0 6px; }
+.toggle-btn:last-child  { border-radius: 0 6px 6px 0; }
+.toggle-btn:not(:first-child) { border-left: none; }
+.toggle-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+.toggle-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+/* checkbox */
+.check-group { display: flex; flex-wrap: wrap; gap: 12px; }
+.check-item {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; font-size: 13px; color: var(--text);
+}
+.check-item input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+/* URL tag list */
+.url-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.url-chip {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono); font-size: 12px; color: var(--text2);
+}
+.url-chip button {
+  background: none; border: none;
+  color: var(--text3); font-size: 16px; line-height: 1;
+  cursor: pointer; padding: 0 2px;
+  transition: color .15s;
+}
+.url-chip button:hover { color: var(--red); }
+.url-add { display: flex; gap: 8px; }
+.url-add .form-input { flex: 1; }
+
+/* ── EMPTY STATE ── */
+.empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center;
+  padding: 56px 0;
+  color: var(--text3);
+  gap: 10px;
+}
+.empty svg { opacity: .3; }
+.empty-title { font-size: 14px; font-weight: 500; color: var(--text2); }
+.empty-sub { font-size: 12px; }
+
+/* ── ALERT ── */
+.alert {
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 16px;
+}
+.alert-error   { background: rgba(248,81,73,.1);   border: 1px solid rgba(248,81,73,.25);   color: var(--red); }
+.alert-success { background: rgba(63,185,80,.1);   border: 1px solid rgba(63,185,80,.25);   color: var(--green); }
+.alert-info    { background: rgba(88,166,255,.1);  border: 1px solid rgba(88,166,255,.25);  color: var(--accent); }
+
+/* ── SPINNER ── */
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(0,0,0,.3);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── GENERATE PROGRESS ── */
+.gen-status { display: none; margin-top: 16px; }
+.gen-status.show { display: block; }
+.gen-progress {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+}
+.gen-progress .label { font-size: 13px; color: var(--text2); }
+
+/* ── COLLAPSIBLE ── */
+.collapsible-trigger {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; user-select: none;
+  font-size: 13px; font-weight: 500; color: var(--text2);
+}
+.collapsible-trigger:hover { color: var(--text); }
+.chevron { transition: transform .2s; display: inline-block; }
+.chevron.open { transform: rotate(90deg); }
+.collapsible-body { display: none; margin-top: 16px; }
+.collapsible-body.open { display: block; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="nav-left">
+    <div class="logo">GEK<em>KA</em></div>
+  </div>
+  <div class="nav-right">
+    <div class="stat-chip"><b id="stat-sessions">0</b> Sessions</div>
+    <div class="stat-chip"><b id="stat-beacons">0</b> Beacons</div>
+    <div class="stat-chip"><b id="stat-jobs">0</b> Jobs</div>
+    <div class="stat-chip"><span class="refresh-dot"></span><span class="refresh-label">auto <span id="countdown">5</span>s</span></div>
+  </div>
+</nav>
+
+<!-- TABS -->
+<div class="tabs" id="tab-bar">
+  <div class="tab active" data-tab="sessions">Sessions <span class="dot"></span></div>
+  <div class="tab" data-tab="beacons">Beacons <span class="dot"></span></div>
+  <div class="tab" data-tab="listeners">Listeners</div>
+  <div class="tab" data-tab="generate">Generate Payload</div>
+  <div class="tab" data-tab="loot">Loot</div>
+  <div class="tab" data-tab="creds">Credentials</div>
+</div>
+
+<div class="content">
+
+<!-- ══ SESSIONS ══════════════════════════════════════════════════════════════ -->
+<div id="sec-sessions" class="section active">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Active Sessions</span>
+      <span class="count-badge" id="badge-sessions">0</span>
+    </div>
+    <div class="table-wrap" id="body-sessions"></div>
+  </div>
+</div>
+
+<!-- ══ BEACONS ════════════════════════════════════════════════════════════════ -->
+<div id="sec-beacons" class="section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Beacon Callbacks</span>
+      <span class="count-badge" id="badge-beacons">0</span>
+    </div>
+    <div class="table-wrap" id="body-beacons"></div>
+  </div>
+</div>
+
+<!-- ══ LISTENERS ══════════════════════════════════════════════════════════════ -->
+<div id="sec-listeners" class="section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Active Listeners</span>
+      <span class="count-badge" id="badge-jobs">0</span>
+    </div>
+    <div class="table-wrap" id="body-jobs"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Start New Listener</span>
+    </div>
+    <div style="padding:20px">
+      <div id="listener-alert"></div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Protocol</label>
+          <select class="form-select" id="l-protocol" onchange="onListenerProtocol()">
+            <option value="mtls">mTLS (Mutual TLS)</option>
+            <option value="http">HTTP</option>
+            <option value="https">HTTPS</option>
+            <option value="dns">DNS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bind Host <span class="form-hint">(blank = all interfaces)</span></label>
+          <input class="form-input" id="l-host" placeholder="0.0.0.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Port</label>
+          <input class="form-input" type="number" id="l-port" value="4444" min="1" max="65535">
+        </div>
+        <div class="form-group" id="l-domain-group">
+          <label class="form-label">Domain <span class="form-hint">(optional)</span></label>
+          <input class="form-input" id="l-domain" placeholder="example.com">
+        </div>
+        <div class="form-group" id="l-domains-group" style="display:none">
+          <label class="form-label">DNS Domains <span class="form-hint">(comma-separated)</span></label>
+          <input class="form-input" id="l-domains" placeholder="c2.example.com, c2.evil.com">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-success" onclick="startListener()">Start Listener</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GENERATE ════════════════════════════════════════════════════════════════ -->
+<div id="sec-generate" class="section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Generate Payload</span>
+    </div>
+    <div style="padding:20px">
+      <div id="gen-alert"></div>
+
+      <!-- Basic -->
+      <div class="form-section">
+        <div class="form-section-title">Target</div>
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label class="form-label">Name <span class="form-hint">(optional, auto-generated)</span></label>
+            <input class="form-input" id="g-name" placeholder="my_implant">
+          </div>
+          <div class="form-group">
+            <label class="form-label">OS</label>
+            <div class="toggle-group" id="g-os">
+              <button class="toggle-btn active" data-val="windows" onclick="setToggle(this)">Windows</button>
+              <button class="toggle-btn" data-val="linux" onclick="setToggle(this)">Linux</button>
+              <button class="toggle-btn" data-val="darwin" onclick="setToggle(this)">macOS</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Architecture</label>
+            <div class="toggle-group" id="g-arch">
+              <button class="toggle-btn active" data-val="amd64" onclick="setToggle(this)">x64</button>
+              <button class="toggle-btn" data-val="arm64" onclick="setToggle(this)">ARM64</button>
+              <button class="toggle-btn" data-val="386" onclick="setToggle(this)">x86</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Type & Format -->
+      <div class="form-section">
+        <div class="form-section-title">Type & Format</div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Implant Type</label>
+            <div class="toggle-group" id="g-type">
+              <button class="toggle-btn active" data-val="session" onclick="setToggle(this); toggleBeacon(false)">Session</button>
+              <button class="toggle-btn" data-val="beacon" onclick="setToggle(this); toggleBeacon(true)">Beacon</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Output Format</label>
+            <div class="toggle-group" id="g-format">
+              <button class="toggle-btn active" data-val="exe" onclick="setToggle(this)">EXE</button>
+              <button class="toggle-btn" data-val="dll" onclick="setToggle(this)">DLL</button>
+              <button class="toggle-btn" data-val="shellcode" onclick="setToggle(this)">Shellcode</button>
+              <button class="toggle-btn" data-val="service" onclick="setToggle(this)">Service</button>
+            </div>
+          </div>
+        </div>
+        <!-- Beacon settings -->
+        <div id="beacon-opts" style="display:none; margin-top:16px">
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Check-in Interval (seconds)</label>
+              <input class="form-input" type="number" id="g-interval" value="60" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jitter (seconds)</label>
+              <input class="form-input" type="number" id="g-jitter" value="10" min="0">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- C2 -->
+      <div class="form-section">
+        <div class="form-section-title">C2 Servers</div>
+        <div class="form-hint" style="margin-bottom:10px">
+          Format: <code style="color:var(--purple);font-family:var(--mono)">mtls://host:4444</code> &nbsp;
+          <code style="color:var(--purple);font-family:var(--mono)">https://host</code> &nbsp;
+          <code style="color:var(--purple);font-family:var(--mono)">http://host:80</code> &nbsp;
+          <code style="color:var(--purple);font-family:var(--mono)">dns://domain</code>
+        </div>
+        <div class="url-add">
+          <input class="form-input" id="c2url-input" placeholder="mtls://192.168.1.1:4444"
+            onkeydown="if(event.key==='Enter')addC2URL()">
+          <button class="btn btn-default" onclick="addC2URL()">Add</button>
+        </div>
+        <div class="url-list" id="c2url-list"></div>
+      </div>
+
+      <!-- Options -->
+      <div class="form-section">
+        <div class="form-section-title">Options</div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Reconnect Interval (seconds)</label>
+            <input class="form-input" type="number" id="g-reconnect" value="60" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Connection Errors</label>
+            <input class="form-input" type="number" id="g-maxerr" value="10" min="1">
+          </div>
+        </div>
+        <div class="check-group" style="margin-top:14px">
+          <label class="check-item"><input type="checkbox" id="g-evasion"> Evasion Techniques</label>
+          <label class="check-item"><input type="checkbox" id="g-obfuscate"> Obfuscate Symbols</label>
+        </div>
+      </div>
+
+      <!-- Restrictions (collapsible) -->
+      <div class="form-section">
+        <div class="collapsible-trigger" onclick="toggleCollapsible('restrictions')">
+          <span class="chevron" id="chevron-restrictions">▶</span>
+          Restrictions (optional)
+        </div>
+        <div class="collapsible-body" id="body-restrictions">
+          <div class="form-grid form-grid-2" style="margin-top:0">
+            <div class="form-group">
+              <label class="form-label">Limit Hostname</label>
+              <input class="form-input" id="g-hostname" placeholder="DESKTOP-ABC123">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Limit Username</label>
+              <input class="form-input" id="g-username" placeholder="Administrator">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kill Date <span class="form-hint">(datetime-local)</span></label>
+              <input class="form-input" type="datetime-local" id="g-killdate">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" id="gen-btn" onclick="generatePayload()">
+          Generate &amp; Download
+        </button>
+      </div>
+      <div class="gen-status" id="gen-status">
+        <div class="gen-progress">
+          <span class="spinner"></span>
+          <span class="label" id="gen-label">Compiling payload — this may take 1–3 minutes…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOOT ════════════════════════════════════════════════════════════════════ -->
+<div id="sec-loot" class="section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Loot</span>
+      <span class="count-badge" id="badge-loot">0</span>
+    </div>
+    <div class="table-wrap" id="body-loot"></div>
+  </div>
+</div>
+
+<!-- ══ CREDENTIALS ════════════════════════════════════════════════════════════ -->
+<div id="sec-creds" class="section">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Credentials</span>
+      <span class="count-badge" id="badge-creds">0</span>
+    </div>
+    <div class="table-wrap" id="body-creds"></div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ── utils ─────────────────────────────────────────────────────────────────────
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function ago(s) {
+  if (!s || s === '-') return '-';
+  const d = new Date(s); if (isNaN(d)) return s;
+  const diff = Math.floor((Date.now() - d) / 1000);
+  if (diff < 0) return 'just now';
+  if (diff < 60) return diff + 's ago';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+function inFuture(s) {
+  if (!s || s === '-') return '-';
+  const d = new Date(s); if (isNaN(d)) return s;
+  const diff = Math.floor((d - Date.now()) / 1000);
+  if (diff <= 0) return 'now';
+  if (diff < 60) return 'in ' + diff + 's';
+  if (diff < 3600) return 'in ' + Math.floor(diff/60) + 'm';
+  return 'in ' + Math.floor(diff/3600) + 'h';
+}
+function fmtSize(b) {
+  if (!b) return '-';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+function emptyState(msg, sub='') {
+  return `<div class="empty">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/>
+    </svg>
+    <div class="empty-title">${msg}</div>
+    ${sub ? `<div class="empty-sub">${sub}</div>` : ''}
+  </div>`;
+}
+
+// ── tabs ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  document.getElementById('sec-' + t.dataset.tab).classList.add('active');
+}));
+
+// ── render sessions ───────────────────────────────────────────────────────────
+function renderSessions(data) {
+  document.getElementById('stat-sessions').textContent = data.length;
+  document.getElementById('badge-sessions').textContent = data.length;
+  const tab = document.querySelector('.tab[data-tab=sessions]');
+  data.length ? tab.classList.add('has-data') : tab.classList.remove('has-data');
+
+  if (!data.length) { document.getElementById('body-sessions').innerHTML = emptyState('No active sessions'); return; }
+  const rows = data.map(s => `<tr>
+    <td class="mono text-dim" title="${esc(s.id)}" style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.id.slice(0,8))}…</td>
+    <td style="font-weight:600;color:var(--accent)">${esc(s.name)}</td>
+    <td>${esc(s.hostname)}</td>
+    <td>${esc(s.username)}</td>
+    <td class="mono text-dim">${esc(s.os)}/${esc(s.arch)}</td>
+    <td><span class="badge badge-blue">${esc(s.transport)}</span></td>
+    <td class="mono text-dim">${esc(s.remote_address)}</td>
+    <td class="text-dim">${esc(s.pid)}</td>
+    <td class="text-dim">${ago(s.last_checkin)}</td>
+    <td>${s.is_dead ? '<span class="badge badge-red">DEAD</span>' : '<span class="badge badge-green">ALIVE</span>'}</td>
+    <td class="mono text-dim" style="font-size:11px">${esc(s.version)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="killSession('${esc(s.id)}','${esc(s.name)}')">Kill</button></td>
+  </tr>`).join('');
+  document.getElementById('body-sessions').innerHTML = `<table><thead><tr>
+    <th>ID</th><th>Name</th><th>Hostname</th><th>User</th>
+    <th>OS/Arch</th><th>Transport</th><th>Address</th>
+    <th>PID</th><th>Last Seen</th><th>Status</th><th>Version</th><th></th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ── render beacons ────────────────────────────────────────────────────────────
+function renderBeacons(data) {
+  document.getElementById('stat-beacons').textContent = data.length;
+  document.getElementById('badge-beacons').textContent = data.length;
+  const tab = document.querySelector('.tab[data-tab=beacons]');
+  data.length ? tab.classList.add('has-data') : tab.classList.remove('has-data');
+
+  if (!data.length) { document.getElementById('body-beacons').innerHTML = emptyState('No beacon callbacks'); return; }
+  const rows = data.map(b => {
+    const ivl = b.interval_sec > 0 ? `${b.interval_sec}s ±${b.jitter_sec||0}s` : '-';
+    return `<tr>
+      <td class="mono text-dim" title="${esc(b.id)}">${esc(b.id.slice(0,8))}…</td>
+      <td style="font-weight:600;color:var(--accent)">${esc(b.name)}</td>
+      <td>${esc(b.hostname)}</td>
+      <td>${esc(b.username)}</td>
+      <td class="mono text-dim">${esc(b.os)}/${esc(b.arch)}</td>
+      <td><span class="badge badge-yellow">${esc(b.transport)}</span></td>
+      <td class="mono text-dim">${esc(b.remote_address)}</td>
+      <td class="text-dim">${ivl}</td>
+      <td class="text-dim">${ago(b.last_checkin)}</td>
+      <td class="text-dim">${inFuture(b.next_checkin)}</td>
+      <td>${b.tasks_count ? `<span class="badge badge-yellow">${b.tasks_count}</span>` : '<span class="text-dim">0</span>'}</td>
+      <td class="mono text-dim" style="font-size:11px">${esc(b.version)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('body-beacons').innerHTML = `<table><thead><tr>
+    <th>ID</th><th>Name</th><th>Hostname</th><th>User</th>
+    <th>OS/Arch</th><th>Transport</th><th>Address</th>
+    <th>Interval</th><th>Last Seen</th><th>Next Check</th>
+    <th>Tasks</th><th>Version</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ── render jobs ───────────────────────────────────────────────────────────────
+function renderJobs(data) {
+  document.getElementById('stat-jobs').textContent = data.length;
+  document.getElementById('badge-jobs').textContent = data.length;
+
+  if (!data.length) { document.getElementById('body-jobs').innerHTML = emptyState('No active listeners', 'Use the form below to start one'); return; }
+  const rows = data.map(j => `<tr>
+    <td class="text-dim">${j.id}</td>
+    <td style="font-weight:600">${esc(j.name)}</td>
+    <td><span class="badge badge-purple">${esc(j.protocol).toUpperCase()}</span></td>
+    <td class="mono text-dim">${j.port}</td>
+    <td class="text-dim">${esc((j.domains||[]).join(', ')||'-')}</td>
+    <td class="text-dim">${esc(j.description)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="killJob(${j.id})">Kill</button></td>
+  </tr>`).join('');
+  document.getElementById('body-jobs').innerHTML = `<table><thead><tr>
+    <th>ID</th><th>Name</th><th>Protocol</th><th>Port</th>
+    <th>Domains</th><th>Description</th><th></th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ── render loot ───────────────────────────────────────────────────────────────
+function renderLoot(data) {
+  document.getElementById('badge-loot').textContent = data.length;
+  if (!data.length) { document.getElementById('body-loot').innerHTML = emptyState('No loot collected'); return; }
+  const rows = data.map(l => `<tr>
+    <td class="mono text-dim" title="${esc(l.id)}">${esc(l.id.slice(0,8))}…</td>
+    <td style="font-weight:500">${esc(l.name)}</td>
+    <td><span class="badge ${l.file_type==='text'?'badge-blue':'badge-yellow'}">${esc(l.file_type)}</span></td>
+    <td class="mono text-dim">${esc(l.origin_host_uuid?.slice(0,8)||'-')}</td>
+    <td class="text-dim">${fmtSize(l.size)}</td>
+  </tr>`).join('');
+  document.getElementById('body-loot').innerHTML = `<table><thead><tr>
+    <th>ID</th><th>Name</th><th>Type</th><th>Origin Host</th><th>Size</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ── render creds ──────────────────────────────────────────────────────────────
+function renderCreds(data) {
+  document.getElementById('badge-creds').textContent = data.length;
+  if (!data.length) { document.getElementById('body-creds').innerHTML = emptyState('No credentials collected'); return; }
+  const rows = data.map(c => `<tr>
+    <td class="mono text-dim" title="${esc(c.id)}">${esc(c.id.slice(0,8))}…</td>
+    <td style="font-weight:500">${esc(c.username)}</td>
+    <td class="mono">${c.plaintext ? esc(c.plaintext) : '<span class="text-dim">—</span>'}</td>
+    <td class="mono text-dim" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.hash)}">${c.hash ? esc(c.hash.slice(0,24))+'…' : '—'}</td>
+    <td class="text-dim">${esc(c.hash_type)}</td>
+    <td>${c.is_cracked ? '<span class="badge badge-green">Cracked</span>' : '<span class="text-dim">—</span>'}</td>
+    <td class="text-dim">${esc(c.collection||'-')}</td>
+  </tr>`).join('');
+  document.getElementById('body-creds').innerHTML = `<table><thead><tr>
+    <th>ID</th><th>Username</th><th>Plaintext</th><th>Hash</th>
+    <th>Hash Type</th><th>Status</th><th>Collection</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ── actions ───────────────────────────────────────────────────────────────────
+async function killSession(id, name) {
+  if (!confirm(`Kill session "${name}"?`)) return;
+  const r = await fetch('/api/sessions/kill?id=' + encodeURIComponent(id), { method: 'POST' });
+  if (r.ok) fetchAll();
+  else { const e = await r.json(); alert('Error: ' + e.error); }
+}
+async function killJob(id) {
+  if (!confirm('Kill listener job #' + id + '?')) return;
+  const r = await fetch('/api/jobs/kill?id=' + id, { method: 'POST' });
+  if (r.ok) fetchAll();
+  else { const e = await r.json(); alert('Error: ' + e.error); }
+}
+
+// ── listener form ─────────────────────────────────────────────────────────────
+function onListenerProtocol() {
+  const proto = document.getElementById('l-protocol').value;
+  document.getElementById('l-domain-group').style.display  = ['http','https'].includes(proto) ? '' : 'none';
+  document.getElementById('l-domains-group').style.display = proto === 'dns' ? '' : 'none';
+}
+onListenerProtocol();
+
+async function startListener() {
+  const alert = document.getElementById('listener-alert');
+  alert.innerHTML = '';
+  const proto   = document.getElementById('l-protocol').value;
+  const host    = document.getElementById('l-host').value.trim();
+  const port    = parseInt(document.getElementById('l-port').value) || 0;
+  const domain  = document.getElementById('l-domain').value.trim();
+  const domainsRaw = document.getElementById('l-domains').value;
+  const domains = domainsRaw.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const body = { protocol: proto, host, port, domain, domains };
+  const r = await fetch('/api/listeners/start', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  if (r.ok) {
+    const j = await r.json();
+    alert.innerHTML = `<div class="alert alert-success">Listener started — Job ID: ${j.job_id}</div>`;
+    fetchAll();
+  } else {
+    const e = await r.json();
+    alert.innerHTML = `<div class="alert alert-error">${esc(e.error||'Unknown error')}</div>`;
+  }
+}
+
+// ── generate form ─────────────────────────────────────────────────────────────
+let c2urls = [];
+
+function getToggle(groupId) {
+  const active = document.querySelector(`#${groupId} .toggle-btn.active`);
+  return active ? active.dataset.val : '';
+}
+function setToggle(btn) {
+  btn.closest('.toggle-group').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function toggleBeacon(on) {
+  document.getElementById('beacon-opts').style.display = on ? '' : 'none';
+}
+function toggleCollapsible(id) {
+  const body = document.getElementById('body-' + id);
+  const chev = document.getElementById('chevron-' + id);
+  const open = body.classList.toggle('open');
+  chev.classList.toggle('open', open);
+}
+
+function addC2URL() {
+  const inp = document.getElementById('c2url-input');
+  const url = inp.value.trim();
+  if (!url) return;
+  c2urls.push(url);
+  inp.value = '';
+  renderC2URLs();
+}
+function removeC2URL(i) {
+  c2urls.splice(i, 1);
+  renderC2URLs();
+}
+function renderC2URLs() {
+  document.getElementById('c2url-list').innerHTML = c2urls.map((u, i) => `
+    <div class="url-chip">
+      <span>${esc(u)}</span>
+      <button onclick="removeC2URL(${i})" title="Remove">×</button>
+    </div>`).join('');
+}
+
+async function generatePayload() {
+  const alertEl = document.getElementById('gen-alert');
+  const btn     = document.getElementById('gen-btn');
+  const status  = document.getElementById('gen-status');
+  const label   = document.getElementById('gen-label');
+
+  alertEl.innerHTML = '';
+
+  if (c2urls.length === 0) {
+    alertEl.innerHTML = '<div class="alert alert-error">Add at least one C2 URL before generating.</div>';
+    return;
+  }
+
+  const isBeacon = getToggle('g-type') === 'beacon';
+  const killDate = document.getElementById('g-killdate').value;
+
+  const payload = {
+    name:               document.getElementById('g-name').value.trim(),
+    goos:               getToggle('g-os'),
+    goarch:             getToggle('g-arch'),
+    format:             getToggle('g-format'),
+    is_beacon:          isBeacon,
+    beacon_interval:    isBeacon ? parseInt(document.getElementById('g-interval').value)||60 : 0,
+    beacon_jitter:      isBeacon ? parseInt(document.getElementById('g-jitter').value)||10  : 0,
+    c2_urls:            [...c2urls],
+    evasion:            document.getElementById('g-evasion').checked,
+    obfuscate:          document.getElementById('g-obfuscate').checked,
+    reconnect_interval: parseInt(document.getElementById('g-reconnect').value)||60,
+    max_errors:         parseInt(document.getElementById('g-maxerr').value)||10,
+    limit_hostname:     document.getElementById('g-hostname').value.trim(),
+    limit_username:     document.getElementById('g-username').value.trim(),
+    limit_datetime:     killDate ? new Date(killDate).toISOString() : '',
+  };
+
+  btn.disabled = true;
+  status.classList.add('show');
+  label.textContent = 'Compiling payload — this may take 1–3 minutes…';
+
+  try {
+    const r = await fetch('/api/generate', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    if (!r.ok) {
+      const e = await r.json();
+      alertEl.innerHTML = `<div class="alert alert-error">${esc(e.error||'Generation failed')}</div>`;
+      return;
+    }
+
+    // derive filename
+    const cd = r.headers.get('Content-Disposition') || '';
+    const match = cd.match(/filename="?([^";\s]+)"?/);
+    const filename = match ? match[1] : 'implant';
+
+    const blob = await r.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+
+    alertEl.innerHTML = `<div class="alert alert-success">Payload generated: <strong>${esc(filename)}</strong></div>`;
+  } catch(e) {
+    alertEl.innerHTML = `<div class="alert alert-error">${esc(String(e))}</div>`;
+  } finally {
+    btn.disabled = false;
+    status.classList.remove('show');
+  }
+}
+
+// ── fetch loop ────────────────────────────────────────────────────────────────
+async function fetchAll() {
+  try {
+    const [sessions, beacons, jobs, loot, creds] = await Promise.all([
+      fetch('/api/sessions').then(r=>r.json()),
+      fetch('/api/beacons').then(r=>r.json()),
+      fetch('/api/jobs').then(r=>r.json()),
+      fetch('/api/loot').then(r=>r.json()),
+      fetch('/api/creds').then(r=>r.json()),
+    ]);
+    renderSessions(sessions);
+    renderBeacons(beacons);
+    renderJobs(jobs);
+    renderLoot(loot);
+    renderCreds(creds);
+  } catch(e) { console.error('fetch error', e); }
+}
+
+let cd = 5;
+fetchAll();
+setInterval(() => {
+  cd--;
+  document.getElementById('countdown').textContent = cd;
+  if (cd <= 0) { fetchAll(); cd = 5; }
+}, 1000);
+</script>
+</body>
+</html>
